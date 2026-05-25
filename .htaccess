@@ -1,0 +1,51 @@
+# ============================================================
+# SecureAuth – Apache .htaccess
+# Hardens the application when running under Apache (XAMPP).
+# ============================================================
+
+# ── Require mod_rewrite ─────────────────────────────────────
+Options -Indexes
+Options -MultiViews
+
+# ── Block access to sensitive directories / files ───────────
+<FilesMatch "\.(sql|log|md|sh|env|json|lock|bak|git)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /secure_register/
+
+    # Block access to php/ directory directly
+    RewriteRule ^php/         - [F,L]
+    RewriteRule ^sql/         - [F,L]
+    RewriteRule ^\.           - [F,L]
+
+    # Redirect bare index to index.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^$ index.php [L]
+</IfModule>
+
+# ── Security headers (Apache mod_headers) ───────────────────
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "DENY"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+</IfModule>
+
+# ── Disable server signature ─────────────────────────────────
+ServerSignature Off
+
+# ── PHP hardening (if PHP runs as Apache module) ────────────
+<IfModule mod_php.c>
+    php_flag display_errors        Off
+    php_flag log_errors            On
+    php_flag expose_php            Off
+    php_value session.cookie_httponly 1
+    php_value session.cookie_samesite Strict
+    php_value session.use_strict_mode 1
+</IfModule>
